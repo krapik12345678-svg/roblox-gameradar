@@ -25,6 +25,7 @@ from typing import Optional
 from urllib.parse import urlparse
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
@@ -220,6 +221,13 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     return JSONResponse(status_code=422, content={"detail": "invalid_request"})
 
 
+@app.exception_handler(Exception)
+async def unhandled_error_handler(request: Request, exc: Exception):
+    """Любая непойманная ошибка: пишем трейсбек в лог и отдаём JSON, а не голый текст."""
+    log.error("unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
+    return JSONResponse(status_code=500, content={"detail": "server_error"})
+
+
 # ───────────────────────── зависимости ─────────────────────────
 
 async def current_key(request: Request) -> dict:
@@ -356,7 +364,9 @@ async def api_login(body: LoginIn, request: Request):
         raise HTTPException(401, "invalid_key")
     login_fail_limiter.reset(ip)
 
-    response = JSONResponse(await key_view(key))
+    # ВАЖНО: key_view содержит datetime (activated_at / expires_at),
+    # обычный JSONResponse их не сериализует, поэтому оборачиваем в jsonable_encoder.
+    response = JSONResponse(jsonable_encoder(await key_view(key)))
     response.set_cookie(
         COOKIE_NAME,
         make_session(key["id"]),
