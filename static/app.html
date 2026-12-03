@@ -1,1 +1,291 @@
-2332
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>GameRadar</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0f17;--card:#131a26;--bd:#222c3d;--tx:#e5e9f0;--mu:#8b95a7;--ac:#3b82f6;--ok:#22c55e;--bad:#ef4444;--wa:#f59e0b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit;text-decoration:none}
+header{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:rgba(11,15,23,.92);backdrop-filter:blur(8px);z-index:5}
+.logo{font-weight:700;font-size:18px;margin-right:auto}.logo b{color:var(--ac)}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+button,select,input{font:inherit;color:var(--tx)}
+button{background:var(--ac);border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:default}
+button.g{background:#1b2536;border:1px solid var(--bd)}button.g.on{background:var(--ac);border-color:var(--ac)}
+button.r{background:#7f1d1d}
+input,select{background:var(--bg);border:1px solid #2a3547;border-radius:8px;padding:8px 10px}
+input[type=text],input[type=password]{width:100%}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+.login{max-width:380px;margin:12vh auto 0;text-align:center}
+.login h1{margin:0 0 6px}.login p{color:var(--mu);margin:0 0 16px}.login input{margin-bottom:10px;text-align:center;letter-spacing:1px}
+.err{color:var(--bad);min-height:20px;margin:6px 0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.bar input{flex:1;min-width:220px}
+.meta{color:var(--mu);margin:0 0 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.gc{display:flex;flex-direction:column;gap:12px}
+.top{display:flex;gap:12px;align-items:center}
+.ic{width:56px;height:56px;border-radius:12px;background:#1b2536;object-fit:cover;flex:none}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.sub{color:var(--mu);font-size:12px}
+.st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.st div{background:var(--bg);border-radius:10px;padding:8px}
+.st small{display:block;color:var(--mu);font-size:11px}.st b{font-size:15px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--bd)}
+.tag.mine{color:var(--ok)}.tag.competitor{color:var(--wa)}.tag.idea{color:#a78bfa}
+.ch{height:340px;position:relative}
+.ev{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ev li{background:var(--bg);border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ev img{width:40px;height:40px;border-radius:8px}
+.ev time{color:var(--mu);font-size:12px;margin-left:auto}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:14px;max-width:460px;width:92%}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog label{display:flex;gap:8px;align-items:center;margin:8px 0}
+dialog .f{margin:10px 0 4px;color:var(--mu);font-size:12px}
+.msg{min-height:20px;margin-top:8px}.empty{text-align:center;color:var(--mu);padding:40px 0}
+@media(max-width:520px){.st{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/">Game<b>Radar</b></a>
+  <button class="g" id="bLang"></button>
+  <button class="g" id="bSet" hidden></button>
+  <button class="g" id="bOut" hidden></button>
+</header>
+<main id="app"></main>
+
+<dialog id="dlg">
+  <h3 id="dT" style="margin-top:0"></h3>
+  <div class="f" id="dWh"></div>
+  <input type="text" id="sWh" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">
+  <label><input type="checkbox" id="sU"><span id="lU"></span></label>
+  <label><input type="checkbox" id="sB"><span id="lB"></span></label>
+  <label><input type="checkbox" id="sS"><span id="lS"></span></label>
+  <label><span id="lP"></span><input type="number" id="sP" min="5" max="500" style="width:90px"> %</label>
+  <div class="row" style="margin-top:10px">
+    <button id="dSave"></button><button class="g" id="dTest"></button>
+    <button class="r" id="dDel"></button><button class="g" id="dClose"></button>
+  </div>
+  <div class="msg" id="dMsg"></div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+const I = {
+ru:{login_t:"Вход в GameRadar",login_p:"Введите ключ доступа",key:"GR-XXXX-XXXX",enter:"Войти",out:"Выйти",set:"Настройки",
+ add_ph:"Ссылка на игру или Place ID",add:"Добавить",t_mine:"Моя игра",t_competitor:"Конкурент",t_idea:"Идея ниши",all:"Все",
+ games:"Игр",until:"Ключ до",forever:"бессрочно",empty:"Пока нет игр. Вставьте ссылку выше.",ccu:"Онлайн",visits:"Визиты",like:"Рейтинг",
+ fav:"Избранное",peak:"Пик 24ч",upd:"Обновлено",chk:"Проверено",rm:"Убрать",rm_q:"Убрать игру из кабинета?",back:"← Назад",
+ h24:"24 часа",d7:"7 дней",d30:"30 дней",m_ccu:"Онлайн (CCU)",m_visits:"Визиты",avg:"Среднее",pk:"Пик",nodata:"Данные появятся после нескольких сборов",
+ events:"События",no_ev:"Событий пока нет",ev_update:"Обновление игры",ev_name:"Смена названия",ev_icon:"Смена иконки",ev_spike:"Скачок онлайна",
+ s_title:"Discord-уведомления",s_wh:"Webhook Discord",s_wh_set:"Сохранён: ",s_wh_none:"Не задан",s_u:"Обновления игр",s_b:"Смена иконки/названия",
+ s_s:"Скачок онлайна",s_p:"Порог скачка за час",save:"Сохранить",test:"Проверить",del_wh:"Удалить вебхук",close:"Закрыть",saved:"Сохранено",sent:"Тест отправлен",
+ e_invalid_key:"Неверный или истёкший ключ",e_too_many_attempts:"Слишком много попыток, подождите",e_unauthorized:"Требуется вход",e_invalid_input:"Не удалось распознать ссылку или ID",
+ e_invalid_tag:"Неверный тег",e_game_not_found:"Игра не найдена или приватна",e_limit_reached:"Достигнут лимит игр",e_already_tracked:"Игра уже в списке",
+ e_too_many_requests:"Слишком часто, подождите",e_roblox_unavailable:"Roblox временно недоступен",e_not_found:"Не найдено",e_invalid_webhook:"Неверный вебхук Discord",
+ e_webhook_not_set:"Вебхук не задан",e_webhook_failed:"Discord отклонил вебхук",e_invalid_request:"Неверный запрос",e_bad_origin:"Запрещено",e_net:"Ошибка сети"},
+en:{login_t:"Sign in to GameRadar",login_p:"Enter your access key",key:"GR-XXXX-XXXX",enter:"Sign in",out:"Log out",set:"Settings",
+ add_ph:"Game link or Place ID",add:"Add",t_mine:"My game",t_competitor:"Competitor",t_idea:"Niche idea",all:"All",
+ games:"Games",until:"Key valid until",forever:"no expiry",empty:"No games yet. Paste a link above.",ccu:"CCU",visits:"Visits",like:"Rating",
+ fav:"Favorites",peak:"24h peak",upd:"Updated",chk:"Checked",rm:"Remove",rm_q:"Remove this game from your dashboard?",back:"← Back",
+ h24:"24 hours",d7:"7 days",d30:"30 days",m_ccu:"Players (CCU)",m_visits:"Visits",avg:"Average",pk:"Peak",nodata:"Data will appear after a few collection cycles",
+ events:"Events",no_ev:"No events yet",ev_update:"Game updated",ev_name:"Name changed",ev_icon:"Icon changed",ev_spike:"CCU spike",
+ s_title:"Discord alerts",s_wh:"Discord webhook",s_wh_set:"Saved: ",s_wh_none:"Not set",s_u:"Game updates",s_b:"Icon / name changes",
+ s_s:"CCU spikes",s_p:"Spike threshold per hour",save:"Save",test:"Test",del_wh:"Remove webhook",close:"Close",saved:"Saved",sent:"Test sent",
+ e_invalid_key:"Invalid or expired key",e_too_many_attempts:"Too many attempts, please wait",e_unauthorized:"Sign in required",e_invalid_input:"Could not parse link or ID",
+ e_invalid_tag:"Invalid tag",e_game_not_found:"Game not found or private",e_limit_reached:"Game limit reached",e_already_tracked:"Game already tracked",
+ e_too_many_requests:"Too fast, please wait",e_roblox_unavailable:"Roblox is temporarily unavailable",e_not_found:"Not found",e_invalid_webhook:"Invalid Discord webhook",
+ e_webhook_not_set:"Webhook is not set",e_webhook_failed:"Discord rejected the webhook",e_invalid_request:"Invalid request",e_bad_origin:"Forbidden",e_net:"Network error"}
+};
+let lang = localStorage.getItem("gr_lang") || (navigator.language||"").toLowerCase().startsWith("ru") ? "ru" : "en";
+if (localStorage.getItem("gr_lang")) lang = localStorage.getItem("gr_lang");
+const t = k => (I[lang][k] ?? k);
+const $ = id => document.getElementById(id);
+const app = $("app");
+let me = null, chart = null, games = [], filter = "all";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = n => Number(n || 0).toLocaleString();
+const dt = v => v ? new Date(v).toLocaleString() : "—";
+const errText = e => t("e_" + (e && e.message || "net")) || e.message;
+const safeImg = u => /^https:\/\/[\w.-]+\.rbxcdn\.com\//.test(u || "") ? u : "";
+
+async function api(method, path, body) {
+  let r;
+  try {
+    r = await fetch(path, {method, headers: {"Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+  } catch (e) { throw new Error("net"); }
+  let data = null;
+  try { data = await r.json(); } catch (e) {}
+  if (!r.ok) {
+    if (r.status === 401 && path !== "/api/login") { me = null; showLogin(); }
+    throw new Error((data && data.detail) || "net");
+  }
+  return data;
+}
+
+function applyChrome() {
+  document.documentElement.lang = lang;
+  $("bLang").textContent = lang === "ru" ? "EN" : "RU";
+  $("bSet").textContent = t("set"); $("bOut").textContent = t("out");
+  $("bSet").hidden = $("bOut").hidden = !me;
+}
+$("bLang").onclick = () => { lang = lang === "ru" ? "en" : "ru"; localStorage.setItem("gr_lang", lang); route(); };
+$("bOut").onclick = async () => { try { await api("POST", "/api/logout"); } catch (e) {} me = null; location.href = "/"; };
+
+function showLogin() {
+  applyChrome();
+  app.innerHTML = `<div class="card login"><h1>${t("login_t")}</h1><p>${t("login_p")}</p>
+    <input id="k" type="text" placeholder="${t("key")}" maxlength="40" autocomplete="off">
+    <button id="go" style="width:100%">${t("enter")}</button><div class="err" id="e"></div></div>`;
+  const go = async () => {
+    $("e").textContent = "";
+    try { me = await api("POST", "/api/login", {key: $("k").value}); route(); }
+    catch (e) { $("e").textContent = errText(e); }
+  };
+  $("go").onclick = go;
+  $("k").onkeydown = e => { if (e.key === "Enter") go(); };
+  $("k").focus();
+}
+
+async function route() {
+  if (chart) { chart.destroy(); chart = null; }
+  if (!me) { try { me = await api("GET", "/api/me"); } catch (e) { return showLogin(); } }
+  applyChrome();
+  const m = location.pathname.match(/^\/game\/(\d+)/);
+  m ? gamePage(m[1]) : dashboard();
+}
+
+async function dashboard() {
+  const d = await api("GET", "/api/games").catch(() => null);
+  if (!d) return;
+  games = d.games;
+  const tags = ["mine", "competitor", "idea"];
+  app.innerHTML = `<div class="bar"><input id="in" type="text" placeholder="${t("add_ph")}" autocomplete="off">
+    <select id="tg">${tags.map(x => `<option value="${x}">${t("t_" + x)}</option>`).join("")}</select>
+    <button id="add">${t("add")}</button></div><div class="err" id="e"></div>
+    <div class="meta"><span>${t("games")}: <b>${d.count}/${d.limit}</b></span>
+    <span>${t("until")}: ${me.expires_at ? dt(me.expires_at) : t("forever")}</span>
+    <span class="row">${["all", ...tags].map(x => `<button class="g ${filter === x ? "on" : ""}" data-f="${x}">${x === "all" ? t("all") : t("t_" + x)}</button>`).join("")}</span></div>
+    <div class="grid" id="gr"></div>`;
+  $("add").onclick = async () => {
+    $("e").textContent = ""; $("add").disabled = true;
+    try { await api("POST", "/api/games", {input: $("in").value, tag: $("tg").value}); dashboard(); }
+    catch (e) { $("e").textContent = errText(e); $("add").disabled = false; }
+  };
+  $("in").onkeydown = e => { if (e.key === "Enter") $("add").click(); };
+  app.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; dashboard(); });
+  const list = games.filter(g => filter === "all" || g.tag === filter);
+  $("gr").innerHTML = list.length ? list.map(card).join("") : `<div class="empty" style="grid-column:1/-1">${t("empty")}</div>`;
+  $("gr").querySelectorAll("[data-tag]").forEach(s => s.onchange = async () => {
+    try { await api("PATCH", "/api/games/" + s.dataset.tag, {tag: s.value}); dashboard(); } catch (e) { $("e").textContent = errText(e); }
+  });
+  $("gr").querySelectorAll("[data-rm]").forEach(b => b.onclick = async () => {
+    if (!confirm(t("rm_q"))) return;
+    try { await api("DELETE", "/api/games/" + b.dataset.rm); dashboard(); } catch (e) { $("e").textContent = errText(e); }
+  });
+}
+
+function card(g) {
+  const ic = safeImg(g.icon_url);
+  return `<div class="card gc"><div class="top">${ic ? `<img class="ic" src="${esc(ic)}" alt="">` : `<div class="ic"></div>`}
+    <div style="min-width:0;flex:1"><a class="nm" href="/game/${g.universe_id}">${esc(g.name || g.universe_id)}</a>
+    <div class="sub">${esc(g.creator_name || "")}</div></div><span class="tag ${g.tag}">${t("t_" + g.tag)}</span></div>
+    <div class="st"><div><small>${t("ccu")}</small><b>${num(g.playing)}</b></div><div><small>${t("visits")}</small><b>${num(g.visits)}</b></div>
+    <div><small>${t("like")}</small><b>${g.like_pct == null ? "—" : g.like_pct + "%"}</b></div><div><small>${t("peak")}</small><b>${g.peak_24h == null ? "—" : num(g.peak_24h)}</b></div></div>
+    <div class="sub">${t("upd")}: ${dt(g.roblox_updated)}</div>
+    <div class="row"><select data-tag="${g.universe_id}">${["mine", "competitor", "idea"].map(x => `<option value="${x}" ${x === g.tag ? "selected" : ""}>${t("t_" + x)}</option>`).join("")}</select>
+    <a href="/game/${g.universe_id}"><button class="g">📈</button></a><button class="g" data-rm="${g.universe_id}">${t("rm")}</button></div></div>`;
+}
+
+async function gamePage(uid) {
+  const d = await api("GET", "/api/games/" + uid).catch(() => null);
+  if (!d) { app.innerHTML = `<div class="empty">${t("e_not_found")}<br><br><a href="/"><button class="g">${t("back")}</button></a></div>`; return; }
+  const g = d.game, ic = safeImg(g.icon_url);
+  let range = "24h", metric = "ccu";
+  app.innerHTML = `<p><a href="/"><button class="g">${t("back")}</button></a></p>
+    <div class="card gc"><div class="top">${ic ? `<img class="ic" src="${esc(ic)}" alt="">` : `<div class="ic"></div>`}
+    <div style="min-width:0;flex:1"><div class="nm" style="font-size:18px">${esc(g.name || uid)}</div><div class="sub">${esc(g.creator_name || "")} · ${t("chk")}: ${dt(g.last_checked)}</div></div>
+    <span class="tag ${g.tag}">${t("t_" + g.tag)}</span>${g.root_place_id ? `<a target="_blank" rel="noopener" href="https://www.roblox.com/games/${g.root_place_id}"><button class="g">Roblox ↗</button></a>` : ""}</div>
+    <div class="st"><div><small>${t("ccu")}</small><b>${num(g.playing)}</b></div><div><small>${t("visits")}</small><b>${num(g.visits)}</b></div>
+    <div><small>${t("like")}</small><b>${g.like_pct == null ? "—" : g.like_pct + "%"}</b></div><div><small>${t("fav")}</small><b>${num(g.favorites)}</b></div></div></div>
+    <div class="card" style="margin-top:14px"><div class="row" style="margin-bottom:12px">
+    ${["24h", "7d", "30d"].map(r => `<button class="g" data-r="${r}">${t(r === "24h" ? "h24" : r === "7d" ? "d7" : "d30")}</button>`).join("")}
+    <span style="flex:1"></span>${["ccu", "visits"].map(m => `<button class="g" data-m="${m}">${t("m_" + m)}</button>`).join("")}</div>
+    <div class="ch"><canvas id="cv"></canvas></div><div class="sub" id="nd" style="text-align:center"></div></div>
+    <div class="card" style="margin-top:14px"><h3 style="margin-top:0">${t("events")}</h3><ul class="ev">${events(d.events)}</ul></div>`;
+
+  const sync = () => {
+    app.querySelectorAll("[data-r]").forEach(b => b.classList.toggle("on", b.dataset.r === range));
+    app.querySelectorAll("[data-m]").forEach(b => b.classList.toggle("on", b.dataset.m === metric));
+  };
+  const draw = async () => {
+    sync();
+    let h;
+    try { h = await api("GET", `/api/games/${uid}/history?range=${range}`); } catch (e) { return; }
+    const p = h.points;
+    $("nd").textContent = p.length < 2 ? t("nodata") : "";
+    const labels = p.map(x => { const d = new Date(x.t); return range === "24h" ? d.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : d.toLocaleString([], {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}); });
+    const sets = metric === "ccu"
+      ? [{label: t("avg"), data: p.map(x => x.playing), borderColor: "#3b82f6", backgroundColor: "rgba(59,130,246,.15)", fill: true},
+         {label: t("pk"), data: p.map(x => x.peak), borderColor: "#f59e0b", borderDash: [5, 4], fill: false}]
+      : [{label: t("visits"), data: p.map(x => x.visits), borderColor: "#22c55e", backgroundColor: "rgba(34,197,94,.12)", fill: true}];
+    if (chart) chart.destroy();
+    chart = new Chart($("cv"), {type: "line",
+      data: {labels, datasets: sets.map(s => ({...s, tension: .3, pointRadius: p.length > 80 ? 0 : 2, borderWidth: 2}))},
+      options: {responsive: true, maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+        plugins: {legend: {labels: {color: "#8b95a7"}}},
+        scales: {x: {ticks: {color: "#8b95a7", maxTicksLimit: 8}, grid: {color: "#1b2536"}}, y: {ticks: {color: "#8b95a7"}, grid: {color: "#1b2536"}, beginAtZero: false}}}});
+  };
+  app.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { range = b.dataset.r; draw(); });
+  app.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { metric = b.dataset.m; draw(); });
+  draw();
+}
+
+function events(list) {
+  if (!list.length) return `<li>${t("no_ev")}</li>`;
+  return list.map(e => {
+    let body = "";
+    if (e.kind === "name") body = `${esc(e.old_value)} → <b>${esc(e.new_value)}</b>`;
+    else if (e.kind === "icon") body = [e.old_value, e.new_value].map(safeImg).filter(Boolean).map(u => `<img src="${esc(u)}" alt="">`).join(" → ");
+    else if (e.kind === "spike") body = `${num(e.old_value)} → <b>${num(e.new_value)}</b>`;
+    return `<li><b>${t("ev_" + e.kind)}</b>${body ? `<span>${body}</span>` : ""}<time>${dt(e.ts)}</time></li>`;
+  }).join("");
+}
+
+/* ───── настройки ───── */
+function fillSettings() {
+  $("dT").textContent = t("s_title"); $("dWh").textContent = t("s_wh") + " · " + (me.webhook_set ? t("s_wh_set") + me.webhook_hint : t("s_wh_none"));
+  $("lU").textContent = t("s_u"); $("lB").textContent = t("s_b"); $("lS").textContent = t("s_s"); $("lP").textContent = t("s_p");
+  $("dSave").textContent = t("save"); $("dTest").textContent = t("test"); $("dDel").textContent = t("del_wh"); $("dClose").textContent = t("close");
+  $("sWh").value = ""; $("sU").checked = me.alerts.update; $("sB").checked = me.alerts.brand; $("sS").checked = me.alerts.spike; $("sP").value = me.alerts.spike_pct;
+  $("dDel").hidden = !me.webhook_set; $("dMsg").textContent = "";
+}
+$("bSet").onclick = () => { fillSettings(); $("dlg").showModal(); };
+$("dClose").onclick = () => $("dlg").close();
+const msg = (m, ok) => { $("dMsg").textContent = m; $("dMsg").style.color = ok ? "var(--ok)" : "var(--bad)"; };
+async function saveSettings(webhook) {
+  me = await api("PUT", "/api/settings", {webhook, alert_update: $("sU").checked, alert_brand: $("sB").checked, alert_spike: $("sS").checked, spike_pct: +$("sP").value || 30});
+  const keep = $("dMsg").textContent; fillSettings(); $("dMsg").textContent = keep;
+}
+$("dSave").onclick = async () => {
+  try { await saveSettings($("sWh").value.trim() || null); msg(t("saved"), true); } catch (e) { msg(errText(e), false); }
+};
+$("dDel").onclick = async () => {
+  try { await saveSettings(""); msg(t("saved"), true); } catch (e) { msg(errText(e), false); }
+};
+$("dTest").onclick = async () => {
+  try { await api("POST", "/api/settings/test-webhook", {webhook: $("sWh").value.trim() || null}); msg(t("sent"), true); }
+  catch (e) { msg(errText(e), false); }
+};
+
+route();
+</script>
+</body>
+</html>
